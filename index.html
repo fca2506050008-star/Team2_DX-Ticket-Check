@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <title>チケット発行</title>
+</head>
+<body>
+  <h1>ライブチケット発行</h1>
+
+  <form id="ticket-form">
+  <label for="customer-name">お客様の名前</label>
+  <input
+    id="customer-name"
+    name="customerName"
+    type="text"
+    autocomplete="name"
+    required
+  >
+
+  <label for="ticket-type">チケット名</label>
+  <select id="ticket-type" name="ticketType" required>
+    <option value="">チケットを選択してください</option>
+    <option value="VIP">VIP席</option>
+    <option value="A">A席</option>
+    <option value="B">B席</option>
+    <option value="C">C席</option>
+  </select>
+
+  <label for="quantity">発行枚数</label>
+  <input
+    id="quantity"
+    name="quantity"
+    type="number"
+    min="1"
+    required
+  >
+
+  <label for="email">配布先メールアドレス</label>
+  <input
+    id="email"
+    name="email"
+    type="email"
+    autocomplete="email"
+    required
+  >
+
+  <button type="submit">チケットを発行する</button>
+</form>
+
+  <section id="result" aria-live="polite">
+  <h2>発行結果</h2>
+  <p id="result-message">まだチケットは発行されていません。</p>
+  <ul id="ticket-list"></ul>
+</section>
+</body>
+</html>
