@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="qr-reader.css">
+  <title>QRコード読み取り</title>
+</head>
+<body>
+  <h1>QRコード読み取り</h1>
+
+  <section class="panel">
+    <div class="video-wrap">
+      <video id="camera" playsinline muted></video>
+      <div id="camera-placeholder">カメラは停止中です</div>
+    </div>
+
+    <button type="button" id="start-button">カメラで読み取る</button>
+    <button type="button" id="stop-button" class="secondary" hidden>カメラを止める</button>
+
+    <label for="image-input">画像から読み取る</label>
+    <input id="image-input" type="file" accept="image/*">
+  </section>
+
+  <section class="panel" aria-live="polite">
+    <h2>読み取り結果</h2>
+    <p id="status">QRコードを読み取ってください。</p>
+    <pre id="qr-text" hidden></pre>
+  </section>
+
+  <!-- QRコード解析ライブラリ（ブラウザ標準の BarcodeDetector が無い端末用） -->
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script src="qr-reader.js"></script>
+</body>
+</html>
