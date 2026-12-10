@@ -92,7 +92,29 @@ async function createTicketElement(input, ticketId, number, quantity) {
   });
   item.appendChild(downloadButton);
 
-  return item;
+  return {
+    element: item,
+    image: canvas.toDataURL("image/png"),
+  };
+}
+
+async function sendTicketsByEmail(input, tickets) {
+  const response = await fetch("/api/send-ticket-email", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      customerName: input.name,
+      email: input.email,
+      tickets,
+    }),
+  });
+
+  const result = await response.json();
+  if (!response.ok) {
+    throw new Error(result.error || "メールを送信できませんでした。");
+  }
 }
 
 form.addEventListener("submit", async (event) => {
@@ -136,21 +158,36 @@ form.addEventListener("submit", async (event) => {
   showMessage("チケットを発行しています…");
   ticketList.replaceChildren();
 
+  let ticketsGenerated = false;
   try {
+    const tickets = [];
     for (let i = 0; i < quantity; i++) {
       const ticketId = createTicketId();
-      const element = await createTicketElement(input, ticketId, i + 1, quantity);
-      ticketList.appendChild(element);
+      const ticket = await createTicketElement(input, ticketId, i + 1, quantity);
+      ticketList.appendChild(ticket.element);
+      tickets.push({
+        ticketId,
+        typeLabel: input.typeLabel,
+        number: i + 1,
+        quantity,
+        image: ticket.image,
+      });
     }
+
+    ticketsGenerated = true;
+    showMessage("チケットを発行しました。入力されたメールアドレスへ送信しています…");
+    await sendTicketsByEmail(input, tickets);
     showMessage(
-      `${quantity}件のチケットを発行しました。QRコードには入力した情報すべてが入っています。`
+      `${quantity}件のチケットを発行し、${input.email} にメールで送信しました。`
     );
   } catch (error) {
-    showError(
-      `チケットを発行できませんでした: ${
-        error instanceof Error ? error.message : String(error)
-      }`
-    );
+    const message = error instanceof Error ? error.message : String(error);
+    if (ticketsGenerated) {
+      resultMessage.textContent = `チケットは発行されましたが、メールを送信できませんでした: ${message}`;
+      resultMessage.dataset.error = "true";
+    } else {
+      showError(`チケットを発行できませんでした: ${message}`);
+    }
   } finally {
     submitButton.disabled = false;
   }
