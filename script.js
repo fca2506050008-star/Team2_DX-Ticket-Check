@@ -34,21 +34,13 @@ function createTicketId() {
 
 // 入力された情報すべてを、QRコードに格納する文字列に組み立てる
 // スマホで読み取ると、この内容がそのまま表示される
-function buildQrText(input, ticketId, number, quantity) {
-  return [
-    "ライブチケット",
-    `名前: ${input.name}`,
-    `チケット: ${input.typeLabel}`,
-    `枚数: ${quantity}`,
-    `番号: ${number}/${quantity}`,
-    `メールアドレス: ${input.email}`,
-    `チケットID: ${ticketId}`,
-  ].join("\n");
+function buildQrText(ticketId) {
+  return ticketId;
 }
 
 // 1枚分の表示（QRコード＋格納した内容＋ダウンロードボタン）を作る
 async function createTicketElement(input, ticketId, number, quantity) {
-  const qrText = buildQrText(input, ticketId, number, quantity);
+  const qrText = buildQrText(ticketId);
 
   const item = document.createElement("li");
   item.className = "ticket";
@@ -143,7 +135,7 @@ form.addEventListener("submit", async (event) => {
       ticketList.appendChild(element);
     }
     showMessage(
-      `${quantity}件のチケットを発行しました。QRコードには入力した情報すべてが入っています。`
+  `${quantity}枚分のプレビュー用QRコードを作成しました。メール配布はAPI連携後に使えます。`
     );
   } catch (error) {
     showError(
