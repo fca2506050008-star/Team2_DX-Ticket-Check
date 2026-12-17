@@ -2,10 +2,35 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 3000);
 const maxRequestBytes = 5 * 1024 * 1024;
+const database = new DatabaseSync(path.join(root, "tickets.db"));
+database.exec("PRAGMA foreign_keys = ON");
+database.exec(`
+  CREATE TABLE IF NOT EXISTS ticket_orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    customer_name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 50),
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS tickets (
+    ticket_id TEXT PRIMARY KEY,
+    order_id INTEGER NOT NULL,
+    ticket_type TEXT NOT NULL,
+    ticket_number INTEGER NOT NULL,
+    ticket_quantity INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'issued',
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (order_id) REFERENCES ticket_orders(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_tickets_order_id ON tickets(order_id);
+`);
 const allowedFiles = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
@@ -187,6 +212,80 @@ async function sendEmail({ customerName, email, tickets }) {
   }
 }
 
+const insertOrder = database.prepare(`
+  INSERT INTO ticket_orders (customer_name, email, quantity, created_at)
+  VALUES (?, ?, ?, ?)
+`);
+
+const insertTicket = database.prepare(`
+  INSERT INTO tickets (
+    ticket_id,
+    order_id,
+    ticket_type,
+    ticket_number,
+    ticket_quantity,
+    status,
+    created_at
+  ) VALUES (?, ?, ?, ?, ?, 'issued', ?)
+`);
+
+const updateTicketStatus = database.prepare(`
+  UPDATE tickets SET status = ? WHERE ticket_id = ?
+`);
+
+function saveTicketOrder({ customerName, email, tickets }) {
+  const createdAt = new Date().toISOString();
+  try {
+    database.exec("BEGIN");
+    const order = insertOrder.run(
+      customerName,
+      email,
+      tickets.length,
+      createdAt,
+    );
+
+    for (const ticket of tickets) {
+      insertTicket.run(
+        ticket.ticketId,
+        order.lastInsertRowid,
+        ticket.typeLabel,
+        ticket.number,
+        ticket.quantity,
+        createdAt,
+      );
+    }
+    database.exec("COMMIT");
+    return order.lastInsertRowid;
+  } catch (error) {
+    try {
+      database.exec("ROLLBACK");
+    } catch {
+      // The transaction may already have been rolled back or committed.
+    }
+    if (String(error.message).includes("UNIQUE constraint failed")) {
+      throw new HttpError(409, "チケットIDが重複しています。");
+    }
+    throw error;
+  }
+}
+
+function updateTicketStatuses(tickets, status) {
+  try {
+    database.exec("BEGIN");
+    for (const ticket of tickets) {
+      updateTicketStatus.run(status, ticket.ticketId);
+    }
+    database.exec("COMMIT");
+  } catch (error) {
+    try {
+      database.exec("ROLLBACK");
+    } catch {
+      // The transaction may already have been rolled back or committed.
+    }
+    throw error;
+  }
+}
+
 async function handleRequest(request, response) {
   const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
   if (url.pathname === "/api/send-ticket-email") {
@@ -197,7 +296,14 @@ async function handleRequest(request, response) {
     }
 
     const body = validateEmailRequest(await readJson(request));
-    await sendEmail(body);
+    saveTicketOrder(body);
+    try {
+      await sendEmail(body);
+      updateTicketStatuses(body.tickets, "emailed");
+    } catch (error) {
+      updateTicketStatuses(body.tickets, "email_failed");
+      throw error;
+    }
     respondJson(response, 200, { ok: true });
     return;
   }
