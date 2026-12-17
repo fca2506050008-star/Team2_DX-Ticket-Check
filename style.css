@@ -97,3 +97,25 @@ button {
     padding: 32px;
   }
 }
+
+.app-nav {
+  display: flex;
+  gap: 12px;
+  max-width: 640px;
+  margin: 0 auto 16px;
+}
+.app-nav a {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  color: #1769aa;
+  background: white;
+  border: 1px solid #1769aa;
+  border-radius: 6px;
+  text-decoration: none;
+}
+.app-nav a[aria-current="page"] {
+  color: white;
+  background: #1769aa;
+  font-weight: bold;
+}

@@ -7,6 +7,11 @@
   <title>チケット発行</title>
 </head>
 <body>
+  <nav class="app-nav">
+    <a href="index.html" aria-current="page">チケット発行</a>
+    <a href="qr-reader.html">QR読み取り（運営用）</a>
+  </nav>
+
   <h1>ライブチケット発行</h1>
 
   <form id="ticket-form">
@@ -53,6 +58,7 @@
   <h2>発行結果</h2>
   <p id="result-message">まだチケットは発行されていません。</p>
   <ul id="ticket-list"></ul>
+  <p><a href="qr-reader.html">発行したQRを読み取り画面で確認する →</a></p>
 </section>
 
 <script type="module" src="qrcode-bundle.js"></script>
