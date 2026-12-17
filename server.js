@@ -12,6 +12,9 @@ const allowedFiles = new Map([
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
   ["/script.js", ["script.js", "text/javascript; charset=utf-8"]],
   ["/qrcode-bundle.js", ["qrcode-bundle.js", "text/javascript; charset=utf-8"]],
+  ["/qr-reader.html", ["qr-reader.html", "text/html; charset=utf-8"]],
+  ["/qr-reader.css", ["qr-reader.css", "text/css; charset=utf-8"]],
+  ["/qr-reader.js", ["qr-reader.js", "text/javascript; charset=utf-8"]],
 ]);
 
 class HttpError extends Error {
